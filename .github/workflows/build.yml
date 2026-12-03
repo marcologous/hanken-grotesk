@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv run build.py
+      - run: uv run --locked build.py
       - name: Check that the committed fonts match the build
         run: |
           git status --porcelain -- dist
