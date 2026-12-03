@@ -121,20 +121,28 @@ def add_superiors_and_inferiors(font):
 
     The font has only ¹²³⁴. The numerators are the same size, so raised to
     the superiors' height, they make the rest. Inferiors are the
-    denominators, lowered as far below the baseline.
+    denominators, lowered as far below the baseline. ²³⁴ are spaced looser
+    than the numerators, so the new superiors get their extra space too.
     """
     t = slant(font)
     rise = font["onesuperior"].getBounds(font).yMin - font["one.numr"].getBounds(font).yMin
+
+    def space(name):
+        bounds = font[name].getBounds(font)
+        return font[name].width - (bounds.xMax - bounds.xMin)
+
+    pad = round(sum(space(f + "superior") - space(f + ".numr")
+                    for f in ("two", "three", "four")) / 6)
     sups, subs = [], []
     for figure in FIGURES:
-        for suffix, source, dy, rules in [("superior", ".numr", rise, sups),
-                                          ("inferior", ".dnom", -rise, subs)]:
+        for suffix, source, dy, side, rules in [("superior", ".numr", rise, pad, sups),
+                                                ("inferior", ".dnom", -rise, 0, subs)]:
             name = figure + suffix
             if name in font:
                 continue
             glyph = new_glyph(font, name, [int(get_glyph(name).unicode, 16)], "base")
-            glyph.width = font[figure + source].width
-            glyph.components.append(component(figure + source, round(dy * t), dy))
+            glyph.width = font[figure + source].width + 2 * side
+            glyph.components.append(component(figure + source, round(dy * t) + side, dy))
             rules.append(f"sub {figure} by {name};\n")
     text = replace_once(font.features.text, "\n} sups;", "\n" + "".join(sups) + "} sups;")
     subs = "".join(subs)

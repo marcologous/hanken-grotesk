@@ -41,12 +41,12 @@ def add_small_caps(designspace):
     print("Small caps from weights", [round(w) for w in sc_weights], "for masters", weights)
     h_lsbs = [f["H"].getBounds(f).xMin for f in fonts]
 
-    for font, w in zip(fonts, sc_weights):
+    for font, weight, w in zip(fonts, weights, sc_weights):
         # Extra space on each side, so that H's sidebearings match n's.
         pad = font["n"].getBounds(font).xMin - scale * interpolate(weights, h_lsbs, w)
 
-        def at_weight(values):
-            return interpolate(weights, values, w)
+        def at_weight(values, at=w):
+            return interpolate(weights, values, at)
 
         def place(xy):
             return round(scale * xy[0] + pad), round(scale * xy[1])
@@ -55,17 +55,24 @@ def add_small_caps(designspace):
             if name + SUFFIX in font:
                 return font[name + SUFFIX]
             glyph = new_glyph(font, name + SUFFIX, [], "base")
-            glyph.width = round(scale * at_weight([f[name].width for f in fonts]) + 2 * pad)
-            draw(glyph, at_weight_outline([outline(f, f[name], components=False) for f in fonts]),
-                 place)
+            outlines = [outline(f, f[name], components=False) for f in fonts]
+            # Extrapolating past the black master closes small counters, like
+            # the 4's, so such glyphs come from a lighter weight.
+            at = next(x for x in np.linspace(w, weight, 9) if all(
+                a / b > 0.2 for a, b in zip(areas(at_weight_outline(outlines, x)),
+                                            areas(outline(font, font[name], components=False)))))
+            glyph.width = round(scale * at_weight([f[name].width for f in fonts], at) + 2 * pad)
+            draw(glyph, at_weight_outline(outlines, at), place)
             anchors = {a.name: place(xy) for a, xy in zip(
-                font[name].anchors, at_weight([[(a.x, a.y) for a in f[name].anchors] for f in fonts]))}
+                font[name].anchors,
+                at_weight([[(a.x, a.y) for a in f[name].anchors] for f in fonts], at))}
             if plans[name]:
                 anchors, placed, letters = {}, [], 0
                 for i, (kind, *how) in enumerate(plans[name]):
                     base = font[name].components[i].baseGlyph
                     if kind == "letter":
-                        dx, dy = at_weight([f[name].components[i].transformation[4:] for f in fonts])
+                        dx, dy = at_weight(
+                            [f[name].components[i].transformation[4:] for f in fonts], at)
                         # Every letter before this one gained a pad on each side.
                         dx, dy = round(scale * dx + 2 * pad * letters), round(scale * dy)
                         letters += 1
@@ -78,7 +85,7 @@ def add_small_caps(designspace):
                     else:
                         draw(glyph, at_weight_outline([
                             outline(f, f[base], f[name].components[i].transformation)
-                            for f in fonts]), place)
+                            for f in fonts], at), place)
                         placed.append({})
                         continue
                     glyph.components.append(component(part.name, dx, dy))
@@ -88,8 +95,8 @@ def add_small_caps(designspace):
                 glyph.appendAnchor({"name": anchor_name, "x": x, "y": y})
             return glyph
 
-        def at_weight_outline(outlines):
-            coords = at_weight([[(x, y) for x, y, _ in o] for o in outlines])
+        def at_weight_outline(outlines, at=w):
+            coords = at_weight([[(x, y) for x, y, _ in o] for o in outlines], at)
             return [(x, y, t) for (x, y), (_, _, t) in zip(coords, outlines[0])]
 
         for name in capitals:
@@ -162,6 +169,19 @@ def draw(glyph, points, place):
             pen.addPoint(xy, segment_type)
         pen.endPath()
         contour = []
+
+
+def areas(points):
+    """The signed area of each contour in an outline, counting control points as corners."""
+    result, contour = [], []
+    for x, y, type in points:
+        if type != "end":
+            contour.append((x, y))
+            continue
+        result.append(sum(x0 * y1 - x1 * y0
+                          for (x0, y0), (x1, y1) in zip(contour, contour[1:] + contour[:1])) / 2)
+        contour = []
+    return result
 
 
 def stem(font, name, height=150):
