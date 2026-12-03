@@ -12,6 +12,8 @@ This fork builds Hanken Grotesk KP, which adds the following to Hanken Grotesk:
 
 ![Superscripts, subscripts, and small-cap figures in Chrome, before and after](images/kp-figures.png)
 
+![Primes, the midline ellipsis, and narrow no-break, thin, and hair spaces in Chrome, before and after](images/kp-spaces.png)
+
 To build the variable fonts into `dist/variable/`, [install uv](https://docs.astral.sh/uv/), then run:
 
 ```sh
