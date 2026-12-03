@@ -6,7 +6,6 @@ This fork builds Hanken Grotesk KP, which adds the following to Hanken Grotesk:
 - **Transliteration letters:** ʾ ʿ ʹ ʺ ʔ ʕ ʼ ʻ, the letters with dots, lines, and breves below (Ḥ ṣ ḏ ẖ Ḫ …), and the combining macron and breve below (U+0331, U+032E).
 - **Figures:** small-cap figures in `c2sc`, tabular and proportional, and superior and inferior figures for every digit, with `sups`, `subs`, and `sinf` and the Unicode superscripts and subscripts (⁰–⁹, ₀–₉).
 - **Spaces and symbols:** thin, hair, and narrow no-break spaces (1/5, 1/10, and 1/5 em), the word joiner, the primes ′ ″, and the midline ellipsis ⋯ on the math axis.
-- **IPA:** ɛ and ɣ, copies of Greek ε and γ, and the stress mark ˈ.
 - **WOFF2:** `dist/variable/` has each variable font as WOFF2 too, with every glyph and feature.
 
 ![Hanken Grotesk with Chrome's synthesized small caps, above Hanken Grotesk KP, at weights 100, 400, 700, and 900, upright and italic](images/kp-proof.png)

@@ -119,15 +119,6 @@ def add_modifiers(font):
         glyph.components.append(component(base, 0))
         join_kerning_groups(font, base, name)
 
-    # IPA ɛ and ɣ are the Greek ε and γ, and the stress mark ˈ is the
-    # straight quote, which already reaches the cap height.
-    for name, base in [("eopen", "epsilon"), ("gamma-latin", "gamma"),
-                       ("verticallinemod", "quotesingle")]:
-        add_alias(font, name, base)
-        for a in font[base].anchors:
-            font[name].appendAnchor({"name": a.name, "x": a.x, "y": a.y})
-        join_kerning_groups(font, base, name)
-
 
 def add_superiors_and_inferiors(font):
     """Complete the superior figures, and add inferiors, with sups, subs, and sinf.
