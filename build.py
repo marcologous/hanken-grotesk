@@ -18,6 +18,7 @@ from pathlib import Path
 import glyphsLib
 import ufoLib2
 import yaml
+from fontTools.ttLib import woff2
 
 sys.path.insert(0, str(Path(__file__).parent / "scripts"))
 import extend  # noqa: E402
@@ -87,6 +88,9 @@ def main(pristine=False):
         check=True,
         env=os.environ | {"SOURCE_DATE_EPOCH": SOURCE_DATE_EPOCH},
     )
+    if not pristine:
+        for path in (output / "variable").glob("*.ttf"):
+            woff2.compress(str(path), str(path.with_suffix(".woff2")))
 
 
 if __name__ == "__main__":

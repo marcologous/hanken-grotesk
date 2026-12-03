@@ -9,6 +9,7 @@ from fontTools.ttLib import TTFont
 
 ADDED = (
     "ʾʿʹʺʔʕʼʻ"  # Modifier letters and glottal stops
+    "ɛɣˈ"  # IPA
     "ḌḍḤḥḲḳṢṣṬṭẒẓḆḇḎḏḴḵṮṯẖḪḫ̱̮"  # Letters and marks below
     "⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉"
     "   ⁠"  # Thin, hair, and narrow no-break spaces; word joiner

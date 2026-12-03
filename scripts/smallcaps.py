@@ -247,7 +247,7 @@ def add_features(font, capitals):
                 or name in smcp or upper == chr(u)):  # Some, like ʕ, have no capital.
             continue
         if any(ord(c) not in cmap for c in upper):
-            assert name == "florin", name  # Ƒ isn't in the font.
+            assert name in {"florin", "eopen", "gamma-latin"}, name  # Ƒ, Ɛ, and Ɣ aren't in the font.
             continue
         smcp[name] = [small(cmap[ord(c)]) for c in upper]
     # Variants: the capital's variant if there is one, else the plain capital.

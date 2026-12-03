@@ -6,6 +6,7 @@
   "repository": "github:kpozin/hanken-grotesk",
   "files": [
     "dist/variable/*.ttf",
+    "dist/variable/*.woff2",
     "OFL.txt"
   ]
 }
