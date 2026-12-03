@@ -6,6 +6,7 @@ so the masters stay interpolation-compatible.
 
 import math
 
+from fontTools.pens.pointPen import ReverseContourPointPen
 from fontTools.pens.transformPen import TransformPointPen
 from ufoLib2.objects import Component
 
@@ -16,7 +17,7 @@ BELOW_MARKS = {
 }
 
 # Letters for Semitic transliteration, built from a base letter and a mark.
-# Names follow the Glyphs app's glyph data.
+# Names here and below follow the Glyphs app's glyph data.
 LETTERS = {
     "Ddotbelow": (0x1E0C, "D", "dotbelowcomb"),
     "ddotbelow": (0x1E0D, "d", "dotbelowcomb"),
@@ -30,15 +31,15 @@ LETTERS = {
     "tdotbelow": (0x1E6D, "t", "dotbelowcomb"),
     "Zdotbelow": (0x1E92, "Z", "dotbelowcomb"),
     "zdotbelow": (0x1E93, "z", "dotbelowcomb"),
-    "Blinebelow": (0x1E06, "B", "macronbelowcomb"),
-    "blinebelow": (0x1E07, "b", "macronbelowcomb"),
-    "Dlinebelow": (0x1E0E, "D", "macronbelowcomb"),
-    "dlinebelow": (0x1E0F, "d", "macronbelowcomb"),
-    "Klinebelow": (0x1E34, "K", "macronbelowcomb"),
-    "klinebelow": (0x1E35, "k", "macronbelowcomb"),
-    "Tlinebelow": (0x1E6E, "T", "macronbelowcomb"),
-    "tlinebelow": (0x1E6F, "t", "macronbelowcomb"),
-    "hlinebelow": (0x1E96, "h", "macronbelowcomb"),
+    "Bmacronbelow": (0x1E06, "B", "macronbelowcomb"),
+    "bmacronbelow": (0x1E07, "b", "macronbelowcomb"),
+    "Dmacronbelow": (0x1E0E, "D", "macronbelowcomb"),
+    "dmacronbelow": (0x1E0F, "d", "macronbelowcomb"),
+    "Kmacronbelow": (0x1E34, "K", "macronbelowcomb"),
+    "kmacronbelow": (0x1E35, "k", "macronbelowcomb"),
+    "Tmacronbelow": (0x1E6E, "T", "macronbelowcomb"),
+    "tmacronbelow": (0x1E6F, "t", "macronbelowcomb"),
+    "hmacronbelow": (0x1E96, "h", "macronbelowcomb"),
     "Hbrevebelow": (0x1E2A, "H", "brevebelowcomb"),
     "hbrevebelow": (0x1E2B, "h", "brevebelowcomb"),
 }
@@ -54,22 +55,118 @@ def extend(designspace):
             # Stylistic set 3 has round dots.
             if mark == "dotbelowcomb":
                 add_composite(font, f"{name}.ss03", [], base, "dotbelowcomb.ss03")
+        add_modifiers(font)
         add_features(font)
 
 
 def add_below_mark(font, name, unicode, above_name):
     """Move a mark from above the x-height to as far below the baseline as dotbelowcomb."""
     above = font[above_name]
-    slant = math.tan(math.radians(-(font.info.italicAngle or 0)))
+    t = slant(font)
     # Follow the italic slant, so the mark keeps its place on the letter's axis.
     dy = font["dotbelowcomb"].getBounds(font).yMax - above.getBounds(font).yMax
     glyph = new_glyph(font, name, [unicode], "mark")
-    above.drawPoints(TransformPointPen(glyph.getPointPen(), (1, 0, 0, 1, dy * slant, dy)))
+    above.drawPoints(TransformPointPen(glyph.getPointPen(), (1, 0, 0, 1, dy * t, dy)))
     attach = anchor(above, "_top")
-    x = attach.x - attach.y * slant
+    x = attach.x - attach.y * t
     y = glyph.getBounds(font).yMin
     glyph.appendAnchor({"name": "_bottom", "x": round(x), "y": 0})
-    glyph.appendAnchor({"name": "bottom", "x": round(x + y * slant), "y": y})
+    glyph.appendAnchor({"name": "bottom", "x": round(x + y * t), "y": y})
+
+
+def add_modifiers(font):
+    """Add the modifier letters and glottal stops used in transliteration."""
+    question = font["question"]
+    # The question mark's hook, with its stem run down to the baseline.
+    hook = unslanted(font, question.contours[0])
+    assert hook[0][1] == hook[1][1] and hook[0][2] == hook[1][2] == "line", hook[:2]
+    hook[0] = (hook[0][0], 0, "line")
+    hook[1] = (hook[1][0], 0, "line")
+    add_outline(font, "glottalstop", 0x0294, [hook], sidebearings(font, question))
+    add_outline(font, "glottalstopreversed", 0x0295, [mirror(hook)],
+                sidebearings(font, question)[::-1], reverse=True)
+
+    # ʾ (alef) and ʿ (ayin): half rings as tall as a straight quote. At its
+    # full stem, the black weight's counter closes up, so the stroke is
+    # thinner, about as open as the ring accent's.
+    quote = font["quotesingle"]
+    ((x0, bottom, _), (x1, *_), *_) = unslanted(font, quote.contours[0])
+    stroke, radius = 0.75 * (x1 - x0), (font.info.capHeight - bottom) / 2
+    ring = half_ring(radius, radius - stroke, font.info.capHeight - radius)
+    add_outline(font, "ringhalfright", 0x02BE, [ring], sidebearings(font, quote))
+    add_outline(font, "ringhalfleft", 0x02BF, [mirror(ring)], sidebearings(font, quote),
+                reverse=True)
+
+    # ʹ and ʺ: straight quotes, tapered and leaned into primes.
+    for name, unicode, source in [("primemod", 0x02B9, quote),
+                                  ("doubleprimemod", 0x02BA, font["quotedbl"])]:
+        add_outline(font, name, unicode, [prime(unslanted(font, c)) for c in source.contours],
+                    sidebearings(font, source))
+
+    # ʼ and ʻ look like the curly quotes.
+    for name, unicode, base in [("apostrophemod", 0x02BC, "quoteright"),
+                                ("commaturnedmod", 0x02BB, "quoteleft")]:
+        glyph = new_glyph(font, name, [unicode], "base")
+        glyph.width = font[base].width
+        glyph.components.append(component(base, 0))
+        join_kerning_groups(font, base, name)
+
+
+def add_outline(font, name, unicode, contours, sidebearings, reverse=False):
+    """Add a glyph from unslanted (x, y, type) contours, slanted to the italic angle."""
+    t = slant(font)
+    glyph = new_glyph(font, name, [unicode], "base")
+    pen = glyph.getPointPen()
+    if reverse:
+        pen = ReverseContourPointPen(pen)
+    for contour in contours:
+        pen.beginPath()
+        for x, y, type in contour:
+            pen.addPoint((round(x + y * t), round(y)), type)
+        pen.endPath()
+    left, right = sidebearings
+    bounds = glyph.getBounds(font)
+    glyph.move((left - bounds.xMin, 0))
+    glyph.width = round(left + bounds.xMax - bounds.xMin + right)
+
+
+def half_ring(outer, inner, cy):
+    """The right half of a ring centered on (0, cy), counterclockwise."""
+    k = 0.5523  # Control point distance for a quarter circle
+    def arc(r, sign):
+        return [(0, cy - sign * r, "line" if sign > 0 else "curve"),
+                (k * r, cy - sign * r, None), (r, cy - sign * k * r, None), (r, cy, "curve"),
+                (r, cy + sign * k * r, None), (k * r, cy + sign * r, None)]
+    outer_arc, inner_arc = arc(outer, 1), arc(inner, -1)
+    # The outer arc ends at the top; the inner arc runs from the top back down.
+    return (outer_arc + [(0, cy + outer, "curve"), (0, cy + inner, "line")]
+            + inner_arc[1:] + [(0, cy - inner, "curve")])
+
+
+def prime(contour, taper=0.5, lean=math.tan(math.radians(15))):
+    """Narrow a straight quote's stem toward its foot, and lean it right."""
+    xs, ys = [x for x, _, _ in contour], [y for _, y, _ in contour]
+    cx, bottom, height = sum(xs) / len(xs), min(ys), max(ys) - min(ys)
+    return [(cx + (x - cx) * (taper + (1 - taper) * (y - bottom) / height) + (y - bottom) * lean,
+             y, type) for x, y, type in contour]
+
+
+def mirror(contour):
+    return [(-x, y, type) for x, y, type in contour]
+
+
+def unslanted(font, contour):
+    t = slant(font)
+    return [(p.x - p.y * t, p.y, p.type) for p in contour]
+
+
+def sidebearings(font, glyph):
+    bounds = glyph.getBounds(font)
+    return bounds.xMin, glyph.width - bounds.xMax
+
+
+def slant(font):
+    return math.tan(math.radians(-(font.info.italicAngle or 0)))
 
 
 def add_composite(font, name, unicodes, base_name, mark_name):
@@ -87,8 +184,12 @@ def add_composite(font, name, unicodes, base_name, mark_name):
             glyph.appendAnchor({"name": a.name, "x": a.x, "y": a.y})
     stacked = anchor(mark, "bottom")
     glyph.appendAnchor({"name": "bottom", "x": stacked.x + dx, "y": stacked.y})
+    join_kerning_groups(font, base_name, name)
+
+
+def join_kerning_groups(font, member, name):
     for members in font.groups.values():
-        if base_name in members:
+        if member in members:
             members.append(name)
 
 
