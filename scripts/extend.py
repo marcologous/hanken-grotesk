@@ -19,6 +19,9 @@ BELOW_MARKS = {
     "brevebelowcomb": (0x032E, "brevecomb"),
 }
 
+# Spaces' widths in em. The word joiner only keeps words together.
+SPACES = {"thinspace": 0.2, "hairspace": 0.1, "narrownbspace": 0.2, "wordjoiner": 0}
+
 # Letters for Semitic transliteration, built from a base letter and a mark.
 # Names here and below follow the Glyphs app's glyph data.
 LETTERS = {
@@ -61,6 +64,7 @@ def extend(designspace):
         add_modifiers(font)
         add_features(font)
         add_superiors_and_inferiors(font)
+        add_spaces_and_symbols(font)
 
 
 def add_below_mark(font, name, unicode, above_name):
@@ -140,7 +144,7 @@ def add_superiors_and_inferiors(font):
             name = figure + suffix
             if name in font:
                 continue
-            glyph = new_glyph(font, name, [int(get_glyph(name).unicode, 16)], "base")
+            glyph = new_glyph(font, name, [codepoint(name)], "base")
             glyph.width = font[figure + source].width + 2 * side
             glyph.components.append(component(figure + source, round(dy * t) + side, dy))
             rules.append(f"sub {figure} by {name};\n")
@@ -149,6 +153,29 @@ def add_superiors_and_inferiors(font):
     font.features.text = replace_once(
         text, "feature numr {",
         f"feature subs {{\n{subs}}} subs;\n\nfeature sinf {{\n{subs}}} sinf;\n\nfeature numr {{")
+
+
+def add_spaces_and_symbols(font):
+    """Add spaces, the primes ′ and ″, and the midline ellipsis ⋯."""
+    for name, width in SPACES.items():
+        new_glyph(font, name, [codepoint(name)], "base").width = round(
+            width * font.info.unitsPerEm)
+    add_alias(font, "minute", "primemod")
+    add_alias(font, "second", "doubleprimemod")
+    # Centered on the minus sign, the math axis.
+    minus, dots = font["minus"].getBounds(font), font["ellipsis"].getBounds(font)
+    dy = round((minus.yMin + minus.yMax - dots.yMin - dots.yMax) / 2)
+    add_alias(font, "midlinehorizontalellipsis", "ellipsis", round(dy * slant(font)), dy)
+
+
+def add_alias(font, name, base, dx=0, dy=0):
+    glyph = new_glyph(font, name, [codepoint(name)], "base")
+    glyph.width = font[base].width
+    glyph.components.append(component(base, dx, dy))
+
+
+def codepoint(name):
+    return int(get_glyph(name).unicode, 16)
 
 
 def add_outline(font, name, unicode, contours, sidebearings, reverse=False):

@@ -13,3 +13,5 @@ jobs:
         run: |
           git status --porcelain -- dist
           test -z "$(git status --porcelain -- dist)"
+      - name: Check that the fonts map every added character
+        run: uv run --locked scripts/coverage.py dist/variable/*.ttf
