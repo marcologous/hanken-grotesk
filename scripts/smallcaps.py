@@ -184,7 +184,7 @@ def inverse(weights, values, target):
 
 
 def add_kerning(font, scale, capitals):
-    """Kern small caps like their capitals, scaled, and capitals before small caps."""
+    """Kern small caps like their capitals, scaled, and next to capitals, as in McD."""
     capitals = set(capitals)
     for group, members in list(font.groups.items()):
         if small := [m + SUFFIX for m in members if m in capitals]:
@@ -200,7 +200,7 @@ def add_kerning(font, scale, capitals):
             pairs[(left + SUFFIX if is_capital(left) else left,
                    right + SUFFIX if is_capital(right) else right)] = value
         if is_capital(left) and is_capital(right):
-            pairs[(left, right + SUFFIX)] = value
+            pairs[(left, right + SUFFIX)] = pairs[(left + SUFFIX, right)] = value
     font.kerning.update(pairs)
 
 
