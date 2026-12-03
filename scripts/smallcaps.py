@@ -16,7 +16,7 @@ import numpy as np
 from fontTools.misc.transform import Identity, Transform
 from glyphsLib.glyphdata import get_glyph
 
-from extend import component, new_glyph, replace_once
+from extend import FIGURES, component, new_glyph, replace_once
 
 SUFFIX = ".sc"
 
@@ -26,7 +26,11 @@ def add_small_caps(designspace):
     weights = [next(iter(s.location.values())) for s in sources]
     fonts = [s.font for s in sources]
     scale = fonts[0].info.xHeight / fonts[0].info.capHeight
-    capitals = latin_capitals(fonts[0])
+    # Figures, tabular and proportional, are as tall as capitals, so all
+    # small caps get small-cap figures too.
+    capitals = latin_capitals(fonts[0]) + [
+        n for n in fonts[0].lib["public.glyphOrder"]
+        if n.split(".")[0] in FIGURES and n.partition(".")[2] in ("", "lf")]
     plans = {name: plan(fonts, name, capitals) for name in capitals}
     print("Small caps with outlined components:",
           [name for name, p in plans.items() if ("outline",) in p])
@@ -118,7 +122,8 @@ def plan(fonts, name, capitals):
 
 def how(font, glyph, i, capitals):
     c = glyph.components[i]
-    assert tuple(c.transformation[:4]) == (1, 0, 0, 1), (glyph.name, c)
+    if tuple(c.transformation[:4]) != (1, 0, 0, 1):  # Like six, a turned nine
+        return ("outline",)
     if c.baseGlyph in capitals:
         return ("letter",)
     if font.lib["public.openTypeCategories"].get(c.baseGlyph) == "mark":
@@ -205,7 +210,10 @@ def add_kerning(font, scale, capitals):
 
 
 def add_features(font, capitals):
-    """Add smcp and c2sc for Latin only, so browsers still synthesize Greek small caps."""
+    """Add smcp and c2sc for Latin only, so browsers still synthesize Greek small caps.
+
+    Only c2sc changes figures, as all-small-caps text does in CSS.
+    """
     capitals = set(capitals)
     cmap = {u: g.name for g in font for u in g.unicodes}
 

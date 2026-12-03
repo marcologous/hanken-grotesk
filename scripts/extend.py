@@ -8,7 +8,10 @@ import math
 
 from fontTools.pens.pointPen import ReverseContourPointPen
 from fontTools.pens.transformPen import TransformPointPen
+from glyphsLib.glyphdata import get_glyph
 from ufoLib2.objects import Component
+
+FIGURES = "zero one two three four five six seven eight nine".split()
 
 # Combining marks below, derived from the marks above with the same shape.
 BELOW_MARKS = {
@@ -57,6 +60,7 @@ def extend(designspace):
                 add_composite(font, f"{name}.ss03", [], base, "dotbelowcomb.ss03")
         add_modifiers(font)
         add_features(font)
+        add_superiors_and_inferiors(font)
 
 
 def add_below_mark(font, name, unicode, above_name):
@@ -110,6 +114,33 @@ def add_modifiers(font):
         glyph.width = font[base].width
         glyph.components.append(component(base, 0))
         join_kerning_groups(font, base, name)
+
+
+def add_superiors_and_inferiors(font):
+    """Complete the superior figures, and add inferiors, with sups, subs, and sinf.
+
+    The font has only ¹²³⁴. The numerators are the same size, so raised to
+    the superiors' height, they make the rest. Inferiors are the
+    denominators, lowered as far below the baseline.
+    """
+    t = slant(font)
+    rise = font["onesuperior"].getBounds(font).yMin - font["one.numr"].getBounds(font).yMin
+    sups, subs = [], []
+    for figure in FIGURES:
+        for suffix, source, dy, rules in [("superior", ".numr", rise, sups),
+                                          ("inferior", ".dnom", -rise, subs)]:
+            name = figure + suffix
+            if name in font:
+                continue
+            glyph = new_glyph(font, name, [int(get_glyph(name).unicode, 16)], "base")
+            glyph.width = font[figure + source].width
+            glyph.components.append(component(figure + source, round(dy * t), dy))
+            rules.append(f"sub {figure} by {name};\n")
+    text = replace_once(font.features.text, "\n} sups;", "\n" + "".join(sups) + "} sups;")
+    subs = "".join(subs)
+    font.features.text = replace_once(
+        text, "feature numr {",
+        f"feature subs {{\n{subs}}} subs;\n\nfeature sinf {{\n{subs}}} sinf;\n\nfeature numr {{")
 
 
 def add_outline(font, name, unicode, contours, sidebearings, reverse=False):
