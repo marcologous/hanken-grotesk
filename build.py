@@ -3,7 +3,7 @@
 Usage: uv run build.py [--pristine]
 
 Converts upstream's Glyphs sources to UFOs, adds this fork's glyphs and
-features to them (see scripts/extend.py), and builds the variable fonts
+features to them (see scripts/extend.py and scripts/smallcaps.py), and builds the variable fonts
 with gftools. --pristine skips the additions and keeps upstream's family
 name, to check the pipeline against a build straight from the sources.
 """
@@ -20,6 +20,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).parent / "scripts"))
 import extend  # noqa: E402
+import smallcaps  # noqa: E402
 
 ROOT = Path(__file__).parent
 SOURCES = ["HankenGrotesk.glyphs", "HankenGrotesk-Italic.glyphs"]
@@ -59,6 +60,7 @@ def main(pristine=False):
             item.designLocation.pop("Italic", None)
         if not pristine:
             extend.extend(designspace)
+            smallcaps.add_small_caps(designspace)
         master_dir = BUILD / Path(name).stem
         master_dir.mkdir(parents=True)
         for source in designspace.sources:

@@ -217,8 +217,8 @@ def anchor(glyph, name):
     return a
 
 
-def component(name, dx):
-    return Component(name, (1, 0, 0, 1, dx, 0))
+def component(name, dx, dy=0):
+    return Component(name, (1, 0, 0, 1, dx, dy))
 
 
 def replace_once(text, old, new):
