@@ -1,3 +1,7 @@
 .DS_Store
-venvbuild/
+venv
 .venv/
+build/
+# gftools builder writes these next to the sources.
+sources/.ninja_log
+sources/build.ninja

@@ -1,3 +1,28 @@
+# Hanken Grotesk KP
+
+This fork builds Hanken Grotesk KP, which adds the following to Hanken Grotesk:
+
+- **Small caps:** `smcp` and `c2sc` for Latin, in every weight, upright and italic. Each small cap is drawn from a heavier capital, so its stems match the lowercase.
+- **Transliteration letters:** ʾ ʿ ʹ ʺ ʔ ʕ ʼ ʻ, the letters with dots, lines, and breves below (Ḥ ṣ ḏ ẖ Ḫ …), and the combining macron and breve below (U+0331, U+032E).
+
+![Hanken Grotesk with Chrome's synthesized small caps, above Hanken Grotesk KP, at weights 100, 400, 700, and 900, upright and italic](images/kp-proof.png)
+
+To build the variable fonts into `dist/variable/`, [install uv](https://docs.astral.sh/uv/), then run:
+
+```sh
+uv run build.py
+```
+
+`uv run build.py --pristine` builds upstream's fonts with the same pipeline, into `build/fonts/`, and `uv run scripts/compare.py OLD.ttf NEW.ttf` checks that two builds render alike. CI checks that the committed fonts in `dist/` match a fresh build.
+
+To use the fonts from a JavaScript project, depend on a release tag:
+
+```sh
+pnpm add github:kpozin/hanken-grotesk#v1.0.0
+```
+
+The upstream README follows.
+
 # Hanken Grotesk
 
 ## 1. Typeface Overview

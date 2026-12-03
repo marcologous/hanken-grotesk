@@ -1,0 +1,17 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run build.py
+      - name: Check that the committed fonts match the build
+        run: |
+          git status --porcelain -- dist
+          test -z "$(git status --porcelain -- dist)"
