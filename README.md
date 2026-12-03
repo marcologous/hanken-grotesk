@@ -2,7 +2,7 @@
 
 This fork builds Hanken Grotesk KP, which adds the following to Hanken Grotesk:
 
-- **Small caps:** `smcp` and `c2sc` for Latin, in every weight, upright and italic. Each small cap is drawn from a heavier capital, so its stems match the lowercase.
+- **Small caps:** `smcp` and `c2sc` for Latin, in every weight, upright and italic. Small caps are 1.08 times as tall as the x-height, and each is drawn from a heavier capital, so its stems match the lowercase.
 - **Transliteration letters:** ʾ ʿ ʹ ʺ ʔ ʕ ʼ ʻ, the letters with dots, lines, and breves below (Ḥ ṣ ḏ ẖ Ḫ …), and the combining macron and breve below (U+0331, U+032E).
 - **Figures:** small-cap figures in `c2sc`, tabular and proportional, and superior and inferior figures for every digit, with `sups`, `subs`, and `sinf` and the Unicode superscripts and subscripts (⁰–⁹, ₀–₉).
 - **Spaces and symbols:** thin, hair, and narrow no-break spaces (1/5, 1/10, and 1/5 em), the word joiner, the primes ′ ″, and the midline ellipsis ⋯ on the math axis.

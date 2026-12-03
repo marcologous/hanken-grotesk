@@ -1,7 +1,7 @@
 """Add Latin small caps, with the smcp and c2sc features and their kerning.
 
-A small cap is a capital from a heavier weight, scaled to the x-height: the
-weight whose stems, once scaled, match the lowercase stems. For the black
+A small cap is a capital from a heavier weight, scaled to a little above the
+x-height: the weight whose stems, once scaled, match the lowercase stems. For the black
 master, that weight lies beyond the black master, so its small caps are
 extrapolated. Interpolation and uniform scaling both preserve the italic
 slant.
@@ -19,13 +19,17 @@ from glyphsLib.glyphdata import get_glyph
 from extend import FIGURES, component, new_glyph, replace_once
 
 SUFFIX = ".sc"
+# Small caps' height and spacing, relative to the lowercase. Small caps as
+# tall as the x-height look like petite caps; fonts with designed small caps
+# and x-heights like this one's make them 1.07 to 1.11 times as tall.
+SIZE = 1.08
 
 
 def add_small_caps(designspace):
     sources = sorted(designspace.sources, key=lambda s: next(iter(s.location.values())))
     weights = [next(iter(s.location.values())) for s in sources]
     fonts = [s.font for s in sources]
-    scale = fonts[0].info.xHeight / fonts[0].info.capHeight
+    scale = SIZE * fonts[0].info.xHeight / fonts[0].info.capHeight
     # Figures, tabular and proportional, are as tall as capitals, so all
     # small caps get small-cap figures too.
     capitals = latin_capitals(fonts[0]) + [
@@ -42,8 +46,9 @@ def add_small_caps(designspace):
     h_lsbs = [f["H"].getBounds(f).xMin for f in fonts]
 
     for font, weight, w in zip(fonts, weights, sc_weights):
-        # Extra space on each side, so that H's sidebearings match n's.
-        pad = font["n"].getBounds(font).xMin - scale * interpolate(weights, h_lsbs, w)
+        # Extra space on each side, so that H's sidebearings are n's, scaled
+        # like the small caps.
+        pad = SIZE * font["n"].getBounds(font).xMin - scale * interpolate(weights, h_lsbs, w)
 
         def at_weight(values, at=w):
             return interpolate(weights, values, at)
