@@ -3,9 +3,10 @@
 Usage: uv run build.py [--pristine]
 
 Converts upstream's Glyphs sources to UFOs, adds this fork's glyphs and
-features to them (see scripts/extend.py and scripts/smallcaps.py), and builds the variable fonts
-with gftools. --pristine skips the additions and keeps upstream's family
-name, to check the pipeline against a build straight from the sources.
+features to them (see scripts/extend.py and scripts/smallcaps.py), and
+builds the variable fonts with gftools. --pristine skips the additions and
+keeps upstream's family name, to check the pipeline against a build
+straight from the sources.
 """
 
 import os
@@ -32,14 +33,18 @@ SOURCE_DATE_EPOCH = "1764633600"  # 2025-12-02
 
 
 def main(pristine=False):
-    shutil.rmtree(BUILD, ignore_errors=True)
+    output = BUILD / "fonts" if pristine else ROOT / "dist"
+    for path in BUILD, output:
+        shutil.rmtree(path, ignore_errors=True)
     config = yaml.safe_load((ROOT / "sources/config.yml").read_text())
     config |= {
         "sources": [],
-        "outputDir": str(BUILD / "fonts" if pristine else ROOT / "dist"),
+        "outputDir": str(output),
         "buildStatic": False,
         "buildOTF": False,
         "buildWebfont": False,
+        # Otherwise gftools builds a second family with smcp always on.
+        "buildSmallCap": False,
     }
     for name in SOURCES:
         font = glyphsLib.load(ROOT / "sources" / name)
